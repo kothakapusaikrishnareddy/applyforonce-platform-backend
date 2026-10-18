@@ -1,6 +1,8 @@
 package com.applyforonce.auth.controller;
 
 import com.applyforonce.auth.dto.AuthResponse;
+import com.applyforonce.auth.dto.LoginRequest;
+import com.applyforonce.auth.dto.LoginResponse;
 import com.applyforonce.auth.dto.RegisterRequest;
 
 import com.applyforonce.auth.exception.EmailAlreadyExistsException;
@@ -11,10 +13,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.web.bind.annotation.*;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+
+import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -32,5 +38,38 @@ public class UserController {
 
         return ResponseEntity.status(HttpStatus.CREATED).body(authResponse);
     }
+
+
+
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> loginUser(
+        @Valid @RequestBody LoginRequest request) {
+
+        LoginResponse response = authService.login(request);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<Map<String, Object>> getCurrentUser(
+        Authentication authentication) {
+
+        UUID userId = (UUID) authentication.getPrincipal();
+
+        log.debug("Fetching authenticated user profile for userId={}", userId);
+
+        Map<String, Object> response = Map.of(
+            "id", userId,
+            "role", authentication.getAuthorities()
+                .stream()
+                .findFirst()
+                .map(GrantedAuthority::getAuthority)
+                .orElse("UNKNOWN")
+        );
+
+        return ResponseEntity.ok(response);
+    }
+
+
 
 }
