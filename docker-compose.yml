@@ -39,6 +39,8 @@ services:
       DB_URL: jdbc:postgresql://db:5432/applyforonce_tracker
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-claude-opus-5-6}
     ports:
       - "8082:8082"
 
