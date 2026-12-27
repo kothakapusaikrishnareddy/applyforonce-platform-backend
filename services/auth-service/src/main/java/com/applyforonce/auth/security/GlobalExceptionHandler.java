@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import com.applyforonce.auth.dto.ErrorResponse;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -58,14 +59,32 @@ public class GlobalExceptionHandler {
 
         ErrorResponse response = new ErrorResponse(
             Instant.now(),
-            HttpStatus.CONFLICT.value(),
-            HttpStatus.CONFLICT.getReasonPhrase(),
+            HttpStatus.BAD_REQUEST.value(),
+            HttpStatus.BAD_REQUEST.getReasonPhrase(),
             "Request validation failed",
             validationErrors
         );
 
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 
+    }
+
+    // The same reply for a wrong password and an unknown email, so nobody can test which emails exist.
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErrorResponse>
+        handleFailedLogin(AuthenticationException ex) {
+
+        log.warn("Login rejected");
+
+        ErrorResponse response = new ErrorResponse(
+            Instant.now(),
+            HttpStatus.UNAUTHORIZED.value(),
+            HttpStatus.UNAUTHORIZED.getReasonPhrase(),
+            "Invalid email or password",
+            Map.of()
+        );
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
     }
 
     @ExceptionHandler(Exception.class)
